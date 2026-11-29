@@ -1,5 +1,6 @@
 """Custom CSS and small HTML components."""
 import html
+import json
 
 import streamlit as st
 
@@ -108,3 +109,41 @@ def file_chips(attachments: list) -> str:
         icon = "🖼" if a.get("kind") == "image" else "📄"
         chips.append(f'<span class="chip file"><span>{icon}</span><span class="t">{html.escape(a["name"])}</span></span>')
     return '<div class="chips">' + "".join(chips) + "</div>"
+
+
+def copy_button_html(text: str) -> str:
+    """A small 'Copy' button that matches the theme. Clipboard access needs JS,
+    so this renders inside a component iframe (see app.py)."""
+    payload = json.dumps(text).replace("</", "<\\/")  # keep the text from closing the <script>
+    return """
+<style>
+  html,body{margin:0;background:transparent;font-family:'Inter',system-ui,sans-serif}
+  button{display:inline-flex;align-items:center;gap:.4rem;height:34px;padding:0 .7rem;border:0;
+    border-radius:8px;background:transparent;color:#C9C6BF;font:inherit;font-size:14px;cursor:pointer}
+  button:hover{background:rgba(255,255,255,.08);color:#fff}
+  button.ok{color:#E0B25A}
+  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<button id="b" type="button" aria-label="Copy reply">
+  <svg viewBox="0 0 24 24" id="i"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+  <span id="t">Copy</span>
+</button>
+<script>
+  const TEXT = __PAYLOAD__;
+  const b = document.getElementById('b'), t = document.getElementById('t');
+  function fallback(){
+    const ta = document.createElement('textarea'); ta.value = TEXT;
+    ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+    ta.select(); let ok=false; try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  function done(ok){
+    t.textContent = ok ? 'Copied' : 'Press Ctrl+C'; b.classList.toggle('ok', ok);
+    setTimeout(()=>{ t.textContent='Copy'; b.classList.remove('ok'); }, 1800);
+  }
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(TEXT); done(true); }
+    catch(e){ done(fallback()); }
+  });
+</script>
+""".replace("__PAYLOAD__", payload)
