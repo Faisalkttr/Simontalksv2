@@ -12,6 +12,7 @@ import time
 import uuid
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Simon", page_icon="🧭", layout="centered", initial_sidebar_state="auto")
 
@@ -297,11 +298,13 @@ def render_message(msg: dict, is_last: bool) -> None:
             key = f"fb_{msg['id']}"
             if msg.get("feedback") is not None and key not in ss:
                 ss[key] = msg["feedback"]
-            left, right = st.columns([1, 4], vertical_alignment="center")
-            with left:
+            c_fb, c_copy, c_regen = st.columns([0.55, 0.8, 3], vertical_alignment="center", gap="xsmall")
+            with c_fb:
                 st.feedback("thumbs", key=key, on_change=save_feedback, args=(msg["id"], key))
+            with c_copy:
+                components.html(styles.copy_button_html(msg["content"]), height=36)
             if is_last:
-                with right:
+                with c_regen:
                     st.button("↻ Regenerate", key=f"regen_{msg['id']}", on_click=regenerate, type="tertiary")
 
 
